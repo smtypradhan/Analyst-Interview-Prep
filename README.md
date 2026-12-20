@@ -26,7 +26,8 @@ Analyst interviews do not only test whether your query runs. They test how you t
 | Roadmap | See the 5-stage loop, tick topic checklists, follow a 2-week sprint | Turns a vague goal into a plan |
 | Drill | 40 questions across SQL, Stats and Experimentation, Python and Spreadsheets, BI and Storytelling, Behavioral and Case | Retrieval practice with explanations you can say out loud |
 | Games | Speed Round, Test Picker, Chart Match, Query Order | Short, high-repetition loops that build recall |
-| Cases | 6 industry cases: e-commerce, streaming, health tech, fintech, SaaS AI, public sector | Practice structuring a business problem |
+| Cases | 8 industry cases: e-commerce, streaming, health tech, fintech, SaaS AI, public sector, logistics, marketing | Practice structuring a business problem |
+| Roadmap: readiness by industry | Briefings for the same 8 industries: how they make money, metrics to know cold, typical questions, watch-outs, plus a real-company case file | Build the domain knowledge interviewers expect |
 | Talking guides | Scripts for intro, STAR, SQL, experiments, data cleaning, storytelling, AI use, closing questions | Gives you a structure so you do not freeze |
 | AI coaches | Six role-played interviewers with scorecards | Realistic pressure and specific feedback |
 

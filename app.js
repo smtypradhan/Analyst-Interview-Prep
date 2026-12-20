@@ -19,7 +19,7 @@
 
   /* ---------- progress ---------- */
   const KEY = "analyst-gym-v1";
-  let S = { done: {}, stats: {}, missed: [], xp: 0, streak: 0, best: {} };
+  let S = { done: {}, stats: {}, missed: [], xp: 0, streak: 0, best: {}, targets: [], indFocus: "" };
   try { const raw = localStorage.getItem(KEY); if (raw) S = Object.assign(S, JSON.parse(raw)); } catch (e) { /* no storage */ }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* ignore */ } renderScore(); }
   function renderScore() {
@@ -63,6 +63,83 @@
     const list = CHECKLIST[d]; const dn = list.filter((_, i) => S.done[d + i]).length / list.length;
     return Math.round((acc * conf * 0.6 + dn * 0.4) * 100);
   }
+  /* ---------- industry readiness (domain knowledge) ---------- */
+  let caseOpen = null, indCompany = "";
+  const indKey = (id, k) => "ind-" + id + "-" + k;
+  function setDone(id, on) {
+    if (on) S.done[id] = true; else delete S.done[id];
+    save(); if (window.Sync) Sync.setChecklist(id, on);
+  }
+  function indPct(ind) {
+    let n = 0;
+    for (let i = 0; i < 5; i++) if (S.done[indKey(ind.id, i)]) n++;
+    if (S.done[indKey(ind.id, "case")]) n++;
+    if (S.done[indKey(ind.id, "file")]) n++;
+    return Math.round((n / 7) * 100);
+  }
+  function caseFileText(ind) {
+    return "Real-company case file: " + ind.name + "\nCompany: \nWhere I looked: " + ind.where + "\n\n" + CASEFILE.map((t, i) => (i + 1) + ". " + t + ":\n").join("\n");
+  }
+  function industryPrompt(ind) {
+    const base = AGENTS.find((a) => a.id === "case").prompt;
+    return base + "\n\nIndustry focus: " + ind.name + ". Target company: " + (indCompany.trim() || "[company name]") +
+      ". Run the case in this industry. Open with two quick domain-knowledge questions (how the business makes money and which metrics matter). Use realistic metrics such as: " +
+      ind.metrics.map((m) => m[0]).join(", ") + ". Reward the candidate for raising these watch-outs: " + ind.watch.join("; ") + ".";
+  }
+  function industrySection() {
+    const card = h("div", { class: "card stack" });
+    const draw = (focusId) => {
+      const shown = INDUSTRIES.filter((i) => !S.targets.length || S.targets.includes(i.id));
+      const ind = INDUSTRIES.find((i) => i.id === S.indFocus && shown.includes(i)) || shown[0];
+      const c = CASES.find((x) => x.id === ind.caseId);
+      const list = (a) => h("ul", { class: "tight" }, a.map((x) => h("li", null, x)));
+      const company = h("input", { class: "inp", id: "ind-co", type: "text", placeholder: "Target company (optional)", "aria-label": "Target company", value: indCompany, oninput: (e) => { indCompany = e.target.value; } });
+      const items = ind.checks.map((t, i) => [indKey(ind.id, i), t]).concat([[indKey(ind.id, "case"), "I completed the case drill (marked when you reveal the framework)"], [indKey(ind.id, "file"), "I wrote a one-page case file on a real company in this industry"]]);
+      clear(card).append(
+        h("h2", { class: "sec" }, "Readiness by industry: domain knowledge"),
+        h("p", { class: "lede" }, "Interviewers expect you to know how their industry makes money and which numbers matter. Pick the industries you are targeting, work through each briefing, then finish with a case drill and a real-company case file."),
+        h("div", { class: "row", role: "group", "aria-label": "Target industries" }, INDUSTRIES.map((i) =>
+          h("button", { class: "chip", "aria-pressed": String(S.targets.includes(i.id)), onclick: () => {
+            if (S.targets.includes(i.id)) S.targets = S.targets.filter((x) => x !== i.id); else { S.targets.push(i.id); S.indFocus = i.id; }
+            save(); draw();
+          } }, i.name))),
+        h("div", { class: "muted", style: "font-size:.85rem" }, S.targets.length ? "Showing your target industries. Tap a chip again to remove it." : "Tap the industries you are targeting. Until you pick, all are shown."),
+        h("div", { class: "stack" }, shown.map((i) => {
+          const p = indPct(i);
+          return h("button", { class: "indrow", "aria-current": String(i === ind), onclick: () => { S.indFocus = i.id; save(); draw(); } },
+            h("div", { class: "row", style: "justify-content:space-between" }, h("b", null, i.name), h("span", { class: "mono" }, p + "%")),
+            h("div", { class: "meter", role: "img", "aria-label": i.name + " readiness " + p + " percent" }, h("i", { style: "width:" + p + "%" })));
+        })),
+        h("div", { class: "stack indbrief" },
+          h("h3", null, ind.name + " briefing"),
+          h("div", { class: "why", style: "margin-top:0" }, h("b", null, "Market context. "), ind.trend),
+          h("p", null, h("b", null, "How it makes money. "), ind.model),
+          h("b", null, "Metrics to know cold"),
+          h("div", { class: "tw" }, h("table", null, h("thead", null, h("tr", null, h("th", null, "Metric"), h("th", null, "What it means"))), h("tbody", null, ind.metrics.map((r) => h("tr", null, h("td", null, r[0]), h("td", null, r[1])))))),
+          h("div", { class: "grid2" }, h("div", null, h("b", null, "Questions analysts get"), list(ind.questions)), h("div", null, h("b", null, "Data you will touch"), list(ind.data))),
+          h("div", null, h("b", null, "Vocabulary"), h("div", { class: "row", style: "margin-top:6px" }, ind.vocab.map((v) => h("span", { class: "chip" }, v)))),
+          h("div", null, h("b", null, "Watch-outs"), list(ind.watch)),
+          h("div", { class: "why" }, h("b", null, "Real-world case study, in three steps"),
+            h("ol", { class: "tight" },
+              h("li", null, "Practice the case drill: ", h("i", null, c.title), ". "),
+              h("li", null, "Write a case file on a real company. Where to look: " + ind.where),
+              h("li", null, "Rehearse it live with the Case Interviewer, tuned to this industry.")),
+            h("div", { style: "margin-top:8px" }, h("b", null, "Case file outline (one page)")),
+            h("ol", { class: "tight", style: "margin-top:4px" }, CASEFILE.map((t) => h("li", null, t))),
+            h("div", { class: "row", style: "margin-top:8px" },
+              h("button", { class: "btn", onclick: () => { caseOpen = c.id; show("cases"); } }, "Open case drill"),
+              h("button", { class: "btn ghost", onclick: (e) => copy(caseFileText(ind), e.target) }, "Copy case file template")),
+            h("div", { class: "row", style: "margin-top:8px" }, company,
+              h("button", { class: "btn ghost", onclick: (e) => copy(industryPrompt(ind), e.target) }, "Copy industry case prompt"),
+              h("button", { class: "btn ghost", onclick: () => { coachSel = "case"; show("coach"); } }, "Open Case Interviewer"))),
+          h("div", null, h("b", null, "Readiness checklist"), items.map(([id, t]) =>
+            h("label", { class: "check" }, h("input", { type: "checkbox", id: "ck-" + id, checked: !!S.done[id], onchange: (e) => { setDone(id, e.target.checked); draw(id); } }), h("span", null, t))))));
+      if (focusId) { const el = document.getElementById("ck-" + focusId); if (el) el.focus(); }
+    };
+    draw();
+    return card;
+  }
+
   function roadmap(m) {
     m.append(h("div", { class: "stack" },
       h("div", { class: "card" },
@@ -79,6 +156,7 @@
           return h("div", null, h("div", { class: "row", style: "justify-content:space-between" }, h("span", null, tagEl(d), " ", h("b", null, DOMAINS[d].name)), h("span", { class: "mono" }, p + "%")),
             h("div", { class: "meter", role: "img", "aria-label": DOMAINS[d].name + " readiness " + p + " percent" }, h("i", { style: "width:" + p + "%" })));
         }))),
+      industrySection(),
       h("div", { class: "grid2" }, Object.keys(DOMAINS).map((d) =>
         h("div", { class: "card" }, h("h3", { style: "margin-bottom:6px" }, tagEl(d), " ", DOMAINS[d].name),
           CHECKLIST[d].map((t, i) => {
@@ -225,7 +303,7 @@
   function cases(m) {
     const area = h("div", { style: "margin-top:16px" });
     m.append(h("h2", { class: "sec" }, "Industry case drills"), h("p", { class: "lede" }, "Read the scenario, plan your approach out loud for two minutes, then reveal the framework and compare."),
-      h("div", { class: "grid2" }, CASES.map((c) => h("button", { class: "gcard", onclick: () => openCase(area, c) }, h("span", { class: "tag", style: "background:var(--ink)" }, c.industry), h("h3", { style: "margin-top:8px" }, c.title)))), area);
+      h("div", { class: "grid2" }, CASES.map((c) => h("button", { class: "gcard", onclick: () => openCase(area, c) }, h("span", { class: "tag", style: "background:var(--ink)" }, c.industry), h("h3", { style: "margin-top:8px" }, c.title)))), area);    if (caseOpen) { const c = CASES.find((x) => x.id === caseOpen); caseOpen = null; if (c) openCase(area, c); }
   }
   function openCase(area, c) {
     const reveal = h("div");
@@ -239,7 +317,8 @@
           h("div", { class: "tw" }, h("table", null, h("thead", null, h("tr", null, h("th", null, "Step"), h("th", null, "What to say"))), h("tbody", null, c.steps.map((s, i) => h("tr", null, h("td", null, String(i + 1)), h("td", null, s)))))),
           h("div", { class: "grid2" }, h("div", null, h("b", null, "Metrics to name"), list(c.metrics)), h("div", null, h("b", null, "Pitfalls"), list(c.pitfalls))),
           h("div", null, h("b", null, "Expect these follow-ups"), list(c.follow))));
-        S.xp += 15; save();
+        S.xp += 15;
+        if (!S.done[indKey(c.id, "case")]) setDone(indKey(c.id, "case"), true); else save();
       } }, "Reveal framework"), h("button", { class: "btn ghost", onclick: () => { coachSel = "case"; show("coach"); } }, "Rehearse with the Case Interviewer")), reveal));
     area.scrollIntoView({ behavior: "smooth", block: "start" });
   }

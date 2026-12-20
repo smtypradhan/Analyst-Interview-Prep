@@ -80,7 +80,7 @@ details.g { background: var(--card); border: 1px solid var(--line); border-radiu
 details.g summary { cursor: pointer; padding: 14px 18px; font: 700 1.05rem var(--display); display: flex; gap: 10px; align-items: center; }
 details.g .in { padding: 0 18px 18px; display: grid; gap: 12px; }
 .say { font: .92rem/1.5 var(--mono); background: var(--soft); border-radius: 8px; padding: 12px 14px; }
-ul.tight { margin: 0; padding-left: 18px; }
+ul.tight, ol.tight { margin: 0; padding-left: 18px; }
 
 .chat { display: grid; grid-template-rows: 1fr auto; min-height: 420px; max-height: 70vh; }
 .log { overflow-y: auto; display: grid; gap: 10px; align-content: start; padding-bottom: 8px; }
@@ -98,3 +98,8 @@ textarea { width: 100%; font: inherit; color: var(--ink); background: var(--card
 .dlg { max-width: 440px; width: calc(100% - 32px); background: var(--card); color: var(--ink); border: 2px solid var(--ink); border-radius: 12px; padding: 20px; }
 .dlg::backdrop { background: rgba(10, 16, 32, .55); }
 .dlg label { font-weight: 600; }
+
+.indrow { display: block; width: 100%; text-align: left; background: none; border: 0; border-radius: 8px; padding: 8px 10px; cursor: pointer; font: inherit; color: inherit; }
+.indrow:hover, .indrow[aria-current="true"] { background: var(--soft); }
+.indrow:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.indbrief { border-top: 1px solid var(--line); padding-top: 14px; }
