@@ -1,4 +1,4 @@
-# Analyst Interview Gym
+# Analyst Interview Prep
 
 **A practice gym for data analyst interviews: quizzes, games, industry cases, talking guides and six AI interview coaches.**
 
