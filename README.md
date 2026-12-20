@@ -2,7 +2,7 @@
 
 **A practice gym for data analyst interviews: quizzes, games, industry cases, talking guides and six AI interview coaches.**
 
-Live app: `[add link]` · Built by Smty · Reference: DataCamp's guide to data analyst interviews
+Live app: `(https://smtypradhan.github.io/analyst-interview-gym)` · Built by Smty · Reference: DataCamp's guide to data analyst interviews
 
 ---
 
